@@ -1,0 +1,716 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4D Projection Explorer | Pierre Guilbert</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f6f2;color:#193438;font:15px/1.5 system-ui,sans-serif}main{max-width:1440px;margin:auto;padding:clamp(18px,4vw,64px)}a{color:#3e6666}header,figcaption{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}header{margin:26px 0}h1{font:normal clamp(32px,4vw,58px)/1.1 Georgia,serif;margin:0}h2{font:normal 22px Georgia,serif;margin:0}select{color-scheme:light;color:#193438;font:inherit;padding:7px;border:1px solid #b7c8c5;border-radius:5px;background:white}.layout{display:grid;grid-template-columns:minmax(150px,1fr) minmax(0,3.5fr) minmax(150px,1fr);align-items:center;gap:18px}section{padding:12px}section label{display:block;margin-bottom:12px}output{font:12px monospace}label output{float:right}input{width:100%;accent-color:#256861}figure{position:relative;margin:0;background:#11232d;color:#e2ebeb;border-radius:10px;overflow:hidden}canvas{display:block;width:100%;height:clamp(330px,45vw,620px);touch-action:none;cursor:grab}figcaption{padding:10px 16px;font-size:13px;border-top:1px solid #38505a}.legend b{margin-right:7px}.legend b:nth-child(1){color:#65acff}.legend b:nth-child(2){color:#5fd79d}.legend b:nth-child(3){color:#ff827c}svg{width:100%;touch-action:none;cursor:crosshair}.surface{fill:#e5efea;stroke:#72928d}.grid{fill:none;stroke:#aabeba}svg line{stroke:#226c60;stroke-width:2}svg circle[id]{fill:#156659}svg text{font:12px system-ui;fill:#30514f}details{margin-top:22px;border-top:1px solid #cbd6d1;padding-top:14px}summary{cursor:pointer}#error{position:absolute;inset:30% 10% auto;text-align:center}@media(max-width:840px){.layout{grid-template-columns:1fr 1fr;align-items:start}figure{grid-column:1/-1;grid-row:1}section svg{display:block;max-height:165px}section{padding:4px}canvas{height:clamp(300px,65vw,480px)}}
+.stage{position:relative}.stage #fallback{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.stage [hidden]{display:none}section{background:white;border:1px solid #cbd8d1;border-radius:12px;padding:16px}.hint{font-size:13px;color:#455e59;line-height:1.45}svg .grid{stroke:#769b90;opacity:.65}svg circle[id]{stroke:white;stroke-width:2.5;fill:#075e50}svg line{stroke:#075e50;stroke-width:3}section svg{cursor:grab}section svg:active{cursor:grabbing}
+.projection-divider{border:0;border-top:1px solid #cbd6d1;margin:32px 0 22px}.explanation{max-width:76ch}.explanation p{margin:.8em 0}.equations{font:1.1rem/1.65 Georgia,serif;list-style:none;padding:0;margin:.6em 0}.formula{font-family:Georgia,serif}
+svg.math-phi{display:inline-block;width:.596em;height:.899em;vertical-align:-.205em;fill:currentColor;cursor:text}
+#sliceCanvas{position:absolute;inset:0;height:100%;pointer-events:none;background:#11232d}.time-mode #fallback,.time-mode figcaption label,.time-mode .legend{display:none}.time-mode figure{grid-column:2;grid-row:1}.time-mode aside{grid-column:2;grid-row:2}.time-mode aside label{display:block}@media(max-width:840px){.time-mode figure,.time-mode aside{grid-column:1/-1}.time-mode aside{grid-row:auto}}
+</style>
+<svg width="0" height="0" style="position:absolute;width:0;height:0" aria-hidden="true"><defs><path id="tex-phi" transform="scale(1,-1)" d="M409 688Q413 694 421 694H429H442Q448 688 448 686Q448 679 418 563Q411 535 404 504T392 458L388 442Q388 441 397 441T429 435T477 418Q521 397 550 357T579 260T548 151T471 65T374 11T279 -10H275L251 -105Q245 -128 238 -160Q230 -192 227 -198T215 -205H209Q189 -205 189 -198Q189 -193 211 -103L234 -11Q234 -10 226 -10Q221 -10 206 -8T161 6T107 36T62 89T43 171Q43 231 76 284T157 370T254 422T342 441Q347 441 348 445L378 567Q409 686 409 688ZM122 150Q122 116 134 91T167 53T203 35T237 27H244L337 404Q333 404 326 403T297 395T255 379T211 350T170 304Q152 276 137 237Q122 191 122 150ZM500 282Q500 320 484 347T444 385T405 400T381 404H378L332 217L284 29Q284 27 285 27Q293 27 317 33T357 47Q400 66 431 100T475 170T494 234T500 282"/></defs></svg>
+<main>
+<a href="../projects.html">← Projects and Software</a>
+<header><h1>4D Projection Explorer</h1><label>Object <select id="object"><option value="sphere">3-sphere (S³)</option><option value="ellipsoid">3-ellipsoid</option><option value="tesseract">Tesseract</option><option value="cell24">24-cell boundary</option><option value="klein">Klein bottle</option><option value="torus">3-torus (T³)</option><option value="projective">Real projective 3-space (ℝP³)</option></select></label><label id="cellLabel" hidden>Highlighted octahedron <select id="cellIndex"></select></label><label id="samplingLabel">Visualization <select id="sampling"><option value="sparse">Sparse smooth curves</option><option value="grid">Shared grid</option><option value="edges" hidden>Boundary wireframe</option><option value="time">Slice (tN)</option></select></label></header>
+<div class="layout">
+<section><h2>Spatial direction</h2>
+<svg id="direction" viewBox="-108 -108 216 216" aria-label="Spatial hemisphere, viewed from positive Z">
+<defs><radialGradient id="dome" cx=".35" cy=".3" r=".8"><stop stop-color="#effff9"/><stop offset=".7" stop-color="#b5d8cd"/><stop offset="1" stop-color="#658c85"/></radialGradient></defs>
+<circle r="80" fill="url(#dome)"/><g class="grid"><circle r="40"/><circle r="69"/><path d="M-80 0H80 M0 -80V80 M-57 -57L57 57 M-57 57L57 -57"/></g>
+<text x="85" y="5">X</text><text x="-4" y="-87">Y</text><text x="4" y="15">Z</text>
+<line id="ray"/><circle id="point" r="7"/></svg>
+<p class="hint">Drag across the dome. Its center points toward +Z.</p><label>Azimuth <output id="azText"></output><input id="az" type="range" min="-180" max="180" value="32" step="0.1"></label>
+<label>Elevation <output id="elText"></output><input id="el" type="range" min="0" max="90" value="40" step="0.1"></label>
+</section>
+<figure><div class="stage"><canvas id="view" tabindex="0" aria-label="Projected wireframe. Drag or use arrow keys to orbit."></canvas><canvas id="sliceCanvas" hidden aria-hidden="true"></canvas><svg stroke-width=".16" id="fallback" viewBox="-50 -50 100 100" aria-hidden="true"><g fill="none" stroke-linecap="round"><path id="family0" stroke="#65acff"/><path id="family1" stroke="#5fd79d"/><path id="family2" stroke="#ff827c"/><path id="family3" stroke="#ffd064"/></g></svg></div><figcaption><span>Drag to orbit</span><label>Wire thickness <input style="width:80px;vertical-align:middle" id="thickness" type="range" min="1" max="8" value="3" step=".5"></label><span class="legend"><b id="firstLegend">x</b><b id="secondLegend">y</b><b id="thirdLegend">z</b> <b id="wLegend" style="color:#ffd064" hidden>w</b><span id="familyLabel">angle curves</span></span></figcaption></figure>
+<section><h2>Normal tilt</h2>
+<svg id="tilt" viewBox="-62 -108 216 216" aria-label="Semicircle in the selected direction and w plane">
+<path class="surface" d="M0 -80 A80 80 0 0 1 0 80 Z"/><path class="grid" d="M0 0H80 M0 0L57 -57 M0 0L57 57"/><path fill="none" stroke="#418575" stroke-width="4" d="M0 -80 A80 80 0 0 1 0 80"/><text x="-9" y="-87">+w</text><text x="-9" y="97">−w</text><text x="85" y="5">u</text>
+<line id="tiltRay"/><circle id="tiltPoint" r="7"/></svg>
+<p class="hint">Drag along the arc toward +w or −w.</p><label>Tilt <output id="angleText"></output><input id="angle" type="range" min="-90" max="90" step="0.1" value="35"></label>
+<p>Unit normal<br><output id="normal"></output></p>
+</section><aside id="timePanel" hidden><label>Offset t <output id="timeValue"></output><input id="timeCursor" type="range" min="-110" max="110" value="0" step="0.5"></label><p class="hint">The slice passes through tN and satisfies N · X = t. Set the normal tilt to +90° for w = t.</p><p id="sliceStatus"></p></aside></div>
+<hr class="projection-divider">
+<article class="explanation">
+<h2>From four dimensions to three</h2>
+<p>We visualize two- and three-dimensional manifolds in ℝ<sup>4</sup> by orthogonal projection. Each manifold is described by a parametrization <span class="formula"><svg class="math-phi" viewBox="0 -694 596 899" role="img" aria-label="phi"><use href="#tex-phi"/></svg>: 𝒟 → ℝ<sup>4</sup></span>, where 𝒟 ⊂ ℝ<sup><i>k</i></sup> and <i>k</i> is 2 or 3. Different parameter values can represent the same point, for example where opposite sides of the parameter domain are identified.</p>
+<p>The wires trace coordinate curves. For a three-dimensional manifold, we vary one parameter at a time and hold the other two fixed.</p>
+<ul class="equations">
+<li>α<sub>i,j</sub>(t) = <svg class="math-phi" viewBox="0 -694 596 899" role="img" aria-label="phi"><use href="#tex-phi"/></svg>(t, y<sub>i</sub>, z<sub>j</sub>)</li>
+<li>β<sub>i,j</sub>(t) = <svg class="math-phi" viewBox="0 -694 596 899" role="img" aria-label="phi"><use href="#tex-phi"/></svg>(x<sub>i</sub>, t, z<sub>j</sub>)</li>
+<li>γ<sub>i,j</sub>(t) = <svg class="math-phi" viewBox="0 -694 596 899" role="img" aria-label="phi"><use href="#tex-phi"/></svg>(x<sub>i</sub>, y<sub>j</sub>, t)</li>
+</ul>
+<p>For a surface, the same construction gives two families of curves. The selected unit vector <i>N</i> sets the projection direction. We project each point along <i>N</i> onto the three-dimensional plane <i>N</i><sup>⊥</sup> by removing its component parallel to <i>N</i>.</p>
+<p class="formula"><i>P</i><sub>N</sub> <svg class="math-phi" viewBox="0 -694 596 899" role="img" aria-label="phi"><use href="#tex-phi"/></svg>(x, y, z) = (I<sub>4</sub> − NN<sup>T</sup>) <svg class="math-phi" viewBox="0 -694 596 899" role="img" aria-label="phi"><use href="#tex-phi"/></svg>(x, y, z).</p>
+</article>
+<details><summary>Selected object</summary>
+<p id="cellInfo" hidden>The boundary of the 24-cell consists of 24 regular octahedra. Gold traces the twelve edges of the selected octahedron. The complete wireframe has 24 vertices and 96 edges.</p>
+<p id="cubeInfo" hidden>The tesseract has 16 vertices (±½, ±½, ±½, ±½). Each edge changes one coordinate. Gold marks edges parallel to w.</p>
+<p id="kleinInfo" hidden>With A = 0.65 + 0.35 cos t, the embedding is F(s, t) = (A cos s, A sin s, 0.35 sin t cos(s/2), 0.35 sin t sin(s/2)). Both parameters span [0, 2π). Crossing the s seam reverses t. Blue follows s and green follows t; shared-grid mode uses 48 × 24 nodes.</p>
+<p id="torusInfo" hidden>For A = 0.50 + 0.25 cos c and B = 0.50 + 0.25 sin c, <svg class="math-phi" viewBox="0 -694 596 899" role="img" aria-label="phi"><use href="#tex-phi"/></svg>(a, b, c) = (A cos a, A sin a, B cos b, B sin b). The shared grid has 16 × 16 × 12 nodes and wraps in all three directions. Project along +w to flatten the green b-circles, or along +x to flatten the blue a-circles.</p>
+<p id="ellipsoidInfo" hidden>The 3-ellipsoid scales the four coordinates of the unit 3-sphere by 1, 0.8, 0.6, and 0.4 respectively. Project along w to see the three longest semiaxes, or along x to see the three shortest.</p>
+<p id="projectiveInfo" hidden>Real projective 3-space identifies opposite unit quaternions. Each pair gives one rotation and hence one oriented tangent frame on the 2-sphere. We draw the corresponding normal circle bundle of the immersed Whitney sphere in ℝ⁴. This immersion already has self-intersections before projection into three dimensions.</p>
+<p id="sphereInfo"><svg class="math-phi" viewBox="0 -694 596 899" role="img" aria-label="phi"><use href="#tex-phi"/></svg>(x, y, z) = (sin x sin y cos z, sin x sin y sin z, sin x cos y, cos x), with x, y ∈ [0, π] and z ∈ [0, 2π). Shared-grid mode uses 13 × 13 × 24 nodes. Each wire varies one angle while holding the other two fixed.</p>
+</details>
+</main><script>
+'use strict';
+const byId = id => document.getElementById(id);
+const {sin, cos, PI} = Math;
+const rad = PI / 180;
+const canvas = byId('view');
+let gl;
+function getGL() {return canvas.getContext('webgl', {antialias:true, alpha:false});}
+let yaw = 0.45, pitch = -0.28;
+let render = () => {};
+
+function spherePoint(x,y,z) {
+  return [sin(x)*sin(y)*cos(z),sin(x)*sin(y)*sin(z),sin(x)*cos(y),cos(x)];
+}
+function kleinPoint(s,t) {
+  const a=0.65+0.35*cos(t), b=0.35*sin(t);
+  return [a*cos(s),a*sin(s),b*cos(s/2),b*sin(s/2)];
+}
+function torusPoint(a,b,c) {
+  const radiusA=0.5+0.25*cos(c), radiusB=0.5+0.25*sin(c);
+  return [radiusA*cos(a),radiusA*sin(a),radiusB*cos(b),radiusB*sin(b)];
+}
+function projectivePoint(x,y,z) {
+  const [i,j,k,w]=spherePoint(x,y,z);
+  // First two columns of the quaternion rotation: base point and unit tangent.
+  const a=1-2*(j*j+k*k), b=2*(i*j+k*w), c=2*(i*k-j*w);
+  const da=2*(i*j-k*w), db=1-2*(i*i+k*k), dc=2*(j*k+i*w);
+  // Whitney immersion W=(a,b,ac,bc). J dW(tangent) is normal to W.
+  const du=c*da+a*dc, dv=c*db+b*dc;
+  const radius=0.075/Math.hypot(da,db,du,dv);
+  return [(a-radius*du)*0.9,(b-radius*dv)*0.9,
+    (a*c+radius*da)*0.9,(b*c+radius*db)*0.9];
+}
+function sphereGrid(point=spherePoint,polarRange=PI) {
+  const nx = 13, ny = 13, nz = 24;
+  const vertices = [], edges = [], families = [];
+  const colors = [[0.40,0.68,1],[0.37,0.85,0.62],[1,0.51,0.49]];
+  const indexOf = (i,j,k) => (i*ny+j)*nz+k;
+  for (let i=0; i<nx; i++) {
+    const x=polarRange*i/(nx-1);
+    for (let j=0; j<ny; j++) {
+      const y=PI*j/(ny-1);
+      for (let k=0; k<nz; k++) {
+        const z=2*PI*k/nz;
+        vertices.push(...point(x,y,z));
+      }
+    }
+  }
+  for (let axis=0; axis<3; axis++) {
+    const start=edges.length;
+    for (let i=0; i<nx; i++) for (let j=0; j<ny; j++) for (let k=0; k<nz; k++) {
+      const node=indexOf(i,j,k);
+      if (axis===0 && i+1<nx) edges.push(node,indexOf(i+1,j,k));
+      if (axis===1 && j+1<ny) edges.push(node,indexOf(i,j+1,k));
+      if (axis===2) edges.push(node,indexOf(i,j,(k+1)%nz));
+    }
+    families.push({start,count:edges.length-start});
+  }
+  return {vertices,edges,families,colors};
+}
+function tesseract() {
+  const vertices=[], edges=[], families=[];
+  for (let corner=0; corner<16; corner++) {
+    for (let axis=0; axis<4; axis++) vertices.push((corner & (1<<axis)) ? 0.5 : -0.5);
+  }
+  for (let axis=0; axis<4; axis++) {
+    const bit=1<<axis, start=edges.length;
+    for (let corner=0; corner<16; corner++) {
+      if (!(corner & bit)) edges.push(corner,corner|bit);
+    }
+    families.push({start,count:edges.length-start});
+  }
+  return {vertices,edges,families,colors:[[0.40,0.68,1],[0.37,0.85,0.62],[1,0.51,0.49],[1,0.82,0.39]]};
+}
+function kleinBottle() {
+  const ns=48, nt=24;
+  const vertices=[], edges=[], families=[];
+  for (let i=0;i<ns;i++) {
+    const s=2*PI*i/ns;
+    for (let j=0;j<nt;j++) {
+      const t=2*PI*j/nt;
+      vertices.push(...kleinPoint(s,t));
+    }
+  }
+  for (let axis=0;axis<2;axis++) {
+    const start=edges.length;
+    for (let i=0;i<ns;i++) for (let j=0;j<nt;j++) {
+      const node=i*nt+j;
+      // F(2π,t) = F(0,-t); the other seam is periodic.
+      const nextS=i+1<ns ? node+nt : (nt-j)%nt;
+      const nextT=i*nt+(j+1)%nt;
+      edges.push(node,axis===0 ? nextS : nextT);
+    }
+    families.push({start,count:edges.length-start});
+  }
+  return {vertices,edges,families,colors:[[0.40,0.68,1],[0.37,0.85,0.62]]};
+}
+function threeTorus() {
+  const na=16, nb=16, nc=12;
+  const vertices=[], edges=[], families=[];
+  const index=(i,j,k)=>(i*nb+j)*nc+k;
+  for (let i=0;i<na;i++) for (let j=0;j<nb;j++) for (let k=0;k<nc;k++) {
+    const a=2*PI*i/na, b=2*PI*j/nb, c=2*PI*k/nc;
+    vertices.push(...torusPoint(a,b,c));
+  }
+  const neighbors=[
+    (i,j,k)=>index((i+1)%na,j,k),
+    (i,j,k)=>index(i,(j+1)%nb,k),
+    (i,j,k)=>index(i,j,(k+1)%nc)
+  ];
+  for (const neighbor of neighbors) {
+    const start=edges.length;
+    for (let i=0;i<na;i++) for (let j=0;j<nb;j++) for (let k=0;k<nc;k++) {
+      edges.push(index(i,j,k),neighbor(i,j,k));
+    }
+    families.push({start,count:edges.length-start});
+  }
+  return {vertices,edges,families,colors:[[0.40,0.68,1],[0.37,0.85,0.62],[1,0.51,0.49]]};
+}
+function stretchSphere(mesh) {
+  const axes=[1,0.8,0.6,0.4];
+  return {...mesh,vertices:mesh.vertices.map((coordinate,i)=>coordinate*axes[i%4])};
+}
+function boundary24() {
+  const points=[];
+  for (let a=0;a<4;a++) for (let b=a+1;b<4;b++) {
+    for (const x of [-1,1]) for (const y of [-1,1]) {
+      const p=[0,0,0,0];
+      p[a]=x; p[b]=y;
+      points.push(p);
+    }
+  }
+  const dot=(p,q)=>p.reduce((sum,x,i)=>sum+x*q[i],0);
+  const pairs=[];
+  for (let i=0;i<points.length;i++) for (let j=0;j<i;j++) {
+    if (dot(points[i],points[j])===1) pairs.push([i,j]);
+  }
+  // Eight axial and sixteen diagonal supporting planes each contain six vertices.
+  const normals=[];
+  for (let axis=0;axis<4;axis++) for (const sign of [1,-1]) {
+    const n=[0,0,0,0]; n[axis]=sign; normals.push(n);
+  }
+  for (let mask=0;mask<16;mask++) normals.push([0,1,2,3].map(i=>(mask & (1<<i)) ? 0.5 : -0.5));
+  const vertices=points.flat().map(x=>x*Math.SQRT1_2);
+  return normals.map(normal=>{
+    const onCell=points.map(p=>dot(p,normal)===1);
+    const other=[], selected=[];
+    for (const [i,j] of pairs) (onCell[i] && onCell[j] ? selected : other).push(i,j);
+    return {vertices,edges:other.concat(selected),families:[
+      {start:0,count:other.length},{start:other.length,count:selected.length}
+    ],colors:[[0.30,0.39,0.46],[1,0.82,0.39]]};
+  });
+}
+const octahedra=boundary24();
+octahedra.forEach((_,i)=>byId('cellIndex').add(new Option(String(i+1),String(i))));
+const objects={torus:threeTorus(),sphere:sphereGrid(),tesseract:tesseract(),klein:kleinBottle()};
+objects.projective=sphereGrid(projectivePoint,PI/2);
+objects.ellipsoid=stretchSphere(objects.sphere);
+function fixedAngles(count,period,interior=false) {
+  return Array.from({length:count},(_,i)=>period*(interior ? (i+1)/(count+1) : i/count));
+}
+function sparseCurves(point,periods,fixed,colors) {
+  const vertices=[], edges=[], families=[];
+  for (let axis=0;axis<periods.length;axis++) {
+    const start=edges.length;
+    // Select the fixed angles first, then trace one whole parameter interval.
+    const choices=fixed.map((angles,i)=>i===axis ? [0] : angles);
+    for (const a of choices[0]) for (const b of choices[1]) for (const c of choices[2] || [0]) {
+      const angles=[a,b,c];
+      for (let step=0;step<=96;step++) {
+        angles[axis]=periods[axis]*step/96;
+        const index=vertices.length/4;
+        vertices.push(...point(...angles));
+        if (step>0) edges.push(index-1,index);
+      }
+    }
+    families.push({start,count:edges.length-start});
+  }
+  return {vertices,edges,families,colors};
+}
+const turn=2*PI;
+const sparse={
+  projective:sparseCurves(projectivePoint,[PI/2,PI,turn],[fixedAngles(4,PI/2,true),fixedAngles(5,PI,true),fixedAngles(10,turn)],objects.projective.colors),
+  sphere:sparseCurves(spherePoint,[PI,PI,turn],[fixedAngles(4,PI,true),fixedAngles(5,PI,true),fixedAngles(10,turn)],objects.sphere.colors),
+  klein:sparseCurves(kleinPoint,[turn,turn],[fixedAngles(12,turn),fixedAngles(8,turn)],objects.klein.colors),
+  torus:sparseCurves(torusPoint,[turn,turn,turn],[fixedAngles(6,turn),fixedAngles(6,turn),fixedAngles(4,turn)],objects.torus.colors)
+};
+sparse.ellipsoid=stretchSphere(sparse.sphere);
+let preferredMode='sparse';
+let geometry=objects.sphere;
+const widths={cell24:{edges:5},projective:{grid:2,sparse:3},ellipsoid:{grid:3,sparse:4},torus:{grid:2.5,sparse:3},sphere:{grid:3,sparse:4},
+  tesseract:{edges:5},klein:{grid:4,sparse:5}};
+function selectObject() {
+  const key=byId('object').value;
+  const cube=key==='tesseract', klein=key==='klein';
+  const cell=key==='cell24';
+  const poly=cube || cell;
+  const mode=poly && preferredMode!=='time' ? 'edges' : preferredMode;
+  const time=mode==='time';
+  document.body.classList.toggle('time-mode',time);
+  byId('sliceCanvas').hidden=!time;
+  byId('timePanel').hidden=!time;
+  byId('cellLabel').hidden=!cell || time;
+  for (const opt of byId('sampling').options) {
+    opt.hidden=opt.value==='edges' ? !poly : poly && opt.value!=='time';
+  }
+  byId('sampling').value=mode;
+  byId('cellInfo').hidden=!cell;
+  geometry=cell ? octahedra[Number(byId('cellIndex').value)] : mode==='sparse' ? sparse[key] : objects[key];
+  byId('cubeInfo').hidden=!cube;
+  byId('ellipsoidInfo').hidden=key!=='ellipsoid';
+  byId('projectiveInfo').hidden=key!=='projective';
+  byId('sphereInfo').hidden=key!=='sphere';
+  byId('kleinInfo').hidden=!klein;
+  const torus=key==='torus';
+  byId('torusInfo').hidden=!torus;
+  byId('firstLegend').textContent=torus ? 'a' : klein ? 's' : 'x';
+  byId('secondLegend').textContent=torus ? 'b' : klein ? 't' : 'y';
+  byId('thirdLegend').textContent=torus ? 'c' : 'z';
+  byId('thirdLegend').hidden=klein || cell;
+  byId('firstLegend').hidden=cell;
+  byId('secondLegend').hidden=cell;
+  byId('family0').setAttribute('stroke',cell ? '#4d6475' : '#65acff');
+  byId('family1').setAttribute('stroke',cell ? '#ffd064' : '#5fd79d');
+  byId('wLegend').hidden=!cube;
+  byId('familyLabel').textContent=cell ? 'Gold · selected octahedron' : cube ? 'edge directions' : 'angle curves';
+  if (!time) byId('thickness').value=widths[key][mode];
+  byId('family2').setAttribute('d','');
+  byId('family3').setAttribute('d','');
+  update();
+}
+byId('object').onchange=selectObject;
+byId('cellIndex').onchange=selectObject;
+byId('sampling').onchange=()=>{
+  const choice=byId('sampling').value;
+  preferredMode=choice==='edges' ? 'sparse' : choice;
+  selectObject();
+};
+
+function createRenderer() {
+  const instances=gl.getExtension('ANGLE_instanced_arrays');
+  if (!instances) throw Error('Instanced drawing unavailable');
+  const program = gl.createProgram();
+  const vertex = `
+    attribute vec4 endpointA, endpointB;
+    // Ring coordinates, axial cap offset and endpoint selector.
+    attribute vec4 ring;
+    uniform float radius;
+    attribute vec3 color;
+    uniform vec3 u;
+    uniform vec2 tilt, aspect, cameraX, cameraY;
+    varying mediump vec3 surfaceNormal, surfacePosition, tubeColor;
+    vec3 cameraPosition(vec4 p) {
+      // Rotate the normal onto w, then keep the three spatial coordinates.
+      vec3 q = p.xyz + u * ((tilt.y - 1.0) * dot(p.xyz,u) - tilt.x * p.w);
+      vec3 a = vec3(cameraX.x*q.x + cameraX.y*q.z, q.y, -cameraX.y*q.x + cameraX.x*q.z);
+      return vec3(a.x, cameraY.x*a.y-cameraY.y*a.z, cameraY.y*a.y+cameraY.x*a.z);
+    }
+    void main() {
+      vec3 a=cameraPosition(endpointA), b=cameraPosition(endpointB);
+      vec3 delta=b-a;
+      float len=length(delta);
+      vec3 axis=len>0.00001 ? delta/max(len,0.00001) : vec3(0.,0.,1.);
+      vec3 reference=abs(axis.z)<0.9 ? vec3(0.,0.,1.) : vec3(0.,1.,0.);
+      vec3 side=normalize(cross(reference,axis));
+      vec3 normal=ring.x*side+ring.y*cross(axis,side)+ring.z*axis;
+      vec3 pos=mix(a,b,ring.w)+radius*normal;
+      gl_Position=vec4(2.9*pos.xy*aspect,-pos.z,3.5-pos.z);
+      surfaceNormal=normal;
+      surfacePosition=pos;
+      tubeColor=color;
+    }`;
+  const fragment = `
+    precision mediump float;
+    varying mediump vec3 surfaceNormal, surfacePosition, tubeColor;
+    void main() {
+      vec3 normal=normalize(surfaceNormal);
+      vec3 light=normalize(vec3(-4.0,5.0,7.0)-surfacePosition);
+      vec3 view=normalize(vec3(0.0,0.0,3.5)-surfacePosition);
+      float diffuse=max(dot(normal,light),0.0);
+      float specular=diffuse>0.0 ? pow(max(dot(normal,normalize(light+view)),0.0),32.0) : 0.0;
+      gl_FragColor=vec4(tubeColor*(0.40+0.65*diffuse)+vec3(0.42*specular),1.0);
+    }`;
+  for (const [type,source] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]) {
+    const shader = gl.createShader(type);
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(shader));
+    gl.attachShader(program, shader);
+  }
+  gl.linkProgram(program);
+  if (!gl.getProgramParameter(program,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
+  gl.useProgram(program);
+
+  // A shared eight-sided tube with tapered caps closes the gaps at joints.
+  const tube=[];
+  const sides=8;
+  for (const [end,cap,ringRadius] of [[0,-1,0],[0,0,1],[1,0,1],[1,1,0]]) {
+    for (let i=0;i<sides;i++) {
+      const angle=2*PI*i/sides;
+      tube.push(cos(angle)*ringRadius,sin(angle)*ringRadius,cap,end);
+    }
+  }
+  const indices=[];
+  for (let row=0;row<3;row++) for (let i=0;i<sides;i++) {
+    const a=row*sides+i, b=row*sides+(i+1)%sides;
+    indices.push(a,b,a+sides,b,b+sides,a+sides);
+  }
+  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(tube),gl.STATIC_DRAW);
+  const ring=gl.getAttribLocation(program,'ring');
+  gl.enableVertexAttribArray(ring);
+  gl.vertexAttribPointer(ring,4,gl.FLOAT,false,0,0);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(indices),gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
+  const endpoints=['endpointA','endpointB'].map(name=>gl.getAttribLocation(program,name));
+  for (const location of endpoints) {
+    gl.enableVertexAttribArray(location);
+    instances.vertexAttribDivisorANGLE(location,1);
+  }
+  const color=gl.getAttribLocation(program,'color');
+  const uniform = Object.fromEntries(['radius','u','tilt','aspect','cameraX','cameraY'].map(name=>[name,gl.getUniformLocation(program,name)]));
+  gl.enable(gl.DEPTH_TEST);
+  gl.clearColor(0.067,0.137,0.176,1);
+  let uploaded;
+  return (u,t) => {
+    const {vertices,edges,families,colors}=geometry;
+    if (uploaded!==geometry) {
+      const pairs=new Float32Array(edges.length*4);
+      edges.forEach((vertex,i)=>{
+        for (let k=0;k<4;k++) pairs[i*4+k]=vertices[vertex*4+k];
+      });
+      gl.bufferData(gl.ARRAY_BUFFER,pairs,gl.STATIC_DRAW);
+      uploaded=geometry;
+    }
+    const scale=Math.min(devicePixelRatio,2);
+    const width=Math.max(1,Math.round(canvas.clientWidth*scale));
+    const height=Math.max(1,Math.round(canvas.clientHeight*scale));
+    if (width!==canvas.width || height!==canvas.height) {canvas.width=width;canvas.height=height;}
+    gl.viewport(0,0,width,height);
+    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+    gl.uniform1f(uniform.radius,Number(byId('thickness').value)*0.0015);
+    gl.uniform3fv(uniform.u,u);
+    gl.uniform2f(uniform.tilt,cos(t),sin(t));
+    gl.uniform2f(uniform.aspect,Math.min(1,height/width),Math.min(1,width/height));
+    gl.uniform2f(uniform.cameraX,cos(yaw),sin(yaw));
+    gl.uniform2f(uniform.cameraY,cos(pitch),sin(pitch));
+    families.forEach(({start,count},axis)=>{
+      gl.vertexAttrib3fv(color,colors[axis]);
+      endpoints.forEach((location,i)=>gl.vertexAttribPointer(location,4,gl.FLOAT,false,32,(start+i)*16));
+      instances.drawElementsInstancedANGLE(gl.TRIANGLES,indices.length,gl.UNSIGNED_SHORT,0,count/2);
+    });
+  };
+}
+
+function mark(ray,point,x,y) {
+  byId(ray).setAttribute('x2',x); byId(ray).setAttribute('y2',y);
+  byId(point).setAttribute('cx',x); byId(point).setAttribute('cy',y);
+}
+// The same rotation as the wireframe shader, retaining height along N.
+function sliceFrame(u,c,h) {
+  return (p,inverse=false)=>{
+    const k=inverse ? -c : c;
+    const d=u[0]*p[0]+u[1]*p[1]+u[2]*p[2];
+    const offset=(h-1)*d-k*p[3];
+    return [p[0]+u[0]*offset,p[1]+u[1]*offset,p[2]+u[2]*offset,k*d+h*p[3]];
+  };
+}
+const simplexCache={};
+let lastSlice={};
+const difference=(a,b)=>a.map((v,i)=>v-b[i]);
+const cross3=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const dot3=(a,b)=>a.reduce((sum,v,i)=>sum+v*b[i],0);
+
+function orderedSection(points,pairs,t) {
+  const hits=[];
+  function add(p) {
+    if (!hits.some(q=>p.every((v,i)=>Math.abs(v-q[i])<1e-8))) hits.push(p);
+  }
+  for (const [i,j] of pairs) {
+    const a=points[i], b=points[j], da=a[3]-t, db=b[3]-t;
+    if (Math.abs(da)<1e-10) add(a.slice(0,3));
+    if (Math.abs(db)<1e-10) add(b.slice(0,3));
+    if (da*db<0) add(a.slice(0,3).map((v,k)=>v+(b[k]-v)*da/(da-db)));
+  }
+  if (hits.length<4) return hits;
+  const center=[0,1,2].map(k=>hits.reduce((sum,p)=>sum+p[k],0)/hits.length);
+  const axis=difference(hits[0],center);
+  let perp=[0,0,0];
+  for (const p of hits) {
+    perp=cross3(cross3(axis,difference(p,center)),axis);
+    if (Math.hypot(...perp)>1e-12) break;
+  }
+  const ratio=Math.hypot(...axis)/(Math.hypot(...perp)||1);
+  const angle=p=>Math.atan2(dot3(difference(p,center),perp)*ratio,dot3(difference(p,center),axis));
+  return hits.sort((a,b)=>angle(a)-angle(b));
+}
+
+function sliceSimplices(key) {
+  if (simplexCache[key]) return simplexCache[key];
+  const cells=[];
+  const surface=key==='klein', projective=key==='projective';
+  const point=surface ? kleinPoint : projective ? projectivePoint : torusPoint;
+  const sizes=surface ? [48,24,0] : projective ? [12,16,24] : [20,24,16];
+  const [nx,ny,nz]=sizes, points=[];
+  const id=(i,j,k)=>(i*(ny+1)+j)*(nz+1)+k;
+  for(let i=0;i<=nx;i++) for(let j=0;j<=ny;j++) for(let k=0;k<=nz;k++)
+    points.push(point(i/nx*(projective ? PI/2 : turn),j/ny*(projective ? PI : turn),nz ? turn*k/nz : 0));
+  function add(ids) {
+    const p=ids.map(i=>points[i]), heights=p.map(v=>v[3]);
+    cells.push({p,min:Math.min(...heights),max:Math.max(...heights)});
+  }
+  const strides=[(ny+1)*(nz+1),nz+1,1];
+  for(let i=0;i<nx;i++) for(let j=0;j<ny;j++) for(let k=0;k<Math.max(1,nz);k++) {
+    const o=id(i,j,k), [a,b,c]=strides;
+    if(surface) {add([o,o+a,o+a+b]);add([o,o+b,o+a+b]);continue;}
+    for(const [u,v] of [[a,b],[a,c],[b,a],[b,c],[c,a],[c,b]]) add([o,o+u,o+u+v,o+a+b+c]);
+  }
+  return simplexCache[key]=cells;
+}
+
+function makeSlice(key,t,frame,n) {
+  const faces=[];
+  if (key==='sphere' || key==='ellipsoid') {
+    const axes=key==='sphere' ? [1,1,1,1] : [1,0.8,0.6,0.4];
+    const m=n.map((v,i)=>v*axes[i]), limit=Math.hypot(...m), height=t/limit;
+    if(Math.abs(height)>1+1e-12) return faces;
+    const spatial=Math.hypot(...m.slice(0,3));
+    const u=spatial ? m.slice(0,3).map(v=>v/spatial) : [1,0,0];
+    const unitFrame=sliceFrame(u,spatial/limit,m[3]/limit);
+    const r=Math.sqrt(Math.max(0,1-height*height));
+    const p=(i,j)=>{
+      const ball=[r*sin(PI*i/20)*cos(turn*j/32),r*sin(PI*i/20)*sin(turn*j/32),r*cos(PI*i/20),height];
+      return frame(unitFrame(ball,true).map((v,k)=>v*axes[k])).slice(0,3);
+    };
+    if(r<1e-7) return [[p(0,0)]];
+    for(let i=0;i<20;i++) for(let j=0;j<32;j++) faces.push([p(i,j),p(i+1,j),p(i+1,j+1),p(i,j+1)]);
+  } else if(key==='tesseract') {
+    const mesh=objects.tesseract;
+    const points=Array.from({length:16},(_,i)=>frame(mesh.vertices.slice(4*i,4*i+4)));
+    for(let axis=0;axis<4;axis++) for(let side=0;side<2;side++) {
+      const pairs=[];
+      for(let i=0;i<mesh.edges.length;i+=2) {
+        const a=mesh.edges[i],b=mesh.edges[i+1];
+        if(((a>>axis)&1)===side && ((b>>axis)&1)===side) pairs.push([a,b]);
+      }
+      if(pairs.every(([a,b])=>Math.abs(points[a][3]-t)<1e-10 && Math.abs(points[b][3]-t)<1e-10)) continue;
+      const face=orderedSection(points,pairs,t);
+      if(face.length) faces.push(face);
+    }
+  } else if(key==='cell24') {
+    for(const cell of octahedra) {
+      const edges=cell.edges.slice(cell.families[1].start), pairs=[];
+      const points=Array.from({length:24},(_,i)=>frame(cell.vertices.slice(i*4,i*4+4)));
+      for(let i=0;i<edges.length;i+=2) pairs.push([edges[i],edges[i+1]]);
+      if(edges.every(i=>Math.abs(points[i][3]-t)<1e-10)) continue;
+      const face=orderedSection(points,pairs,t);
+      if(face.length) faces.push(face);
+    }
+  } else {
+    const pairs=key==='klein' ? [[0,1],[1,2],[2,0]] : [[0,1],[0,2],[0,3],[1,2],[1,3],[2,3]];
+    const transformed=new Map();
+    for(const {p} of sliceSimplices(key)) {
+      const points=p.map(v=>{
+        if(!transformed.has(v)) transformed.set(v,frame(v));
+        return transformed.get(v);
+      });
+      if(points.every(q=>q[3]>t+1e-12) || points.every(q=>q[3]<t-1e-12)) continue;
+      const poly=orderedSection(points,pairs,t);
+      if(poly.length) faces.push(poly);
+    }
+  }
+  return faces;
+}
+
+function drawSlice(u,tilt) {
+  const key=byId('object').value, t=Number(byId('timeCursor').value)/100;
+  const frame=sliceFrame(u,cos(tilt),sin(tilt)), n=[...u.map(v=>v*cos(tilt)),sin(tilt)];
+  const orientation=[...u,tilt].join(',');
+  if(lastSlice.key!==key || lastSlice.t!==t || lastSlice.orientation!==orientation)
+    lastSlice={key,t,orientation,faces:makeSlice(key,t,frame,n)};
+  byId('timeValue').value=t.toFixed(3);
+  byId('sliceStatus').textContent=lastSlice.faces.length ? (key==='klein' ? 'Curve section' : 'Surface section') : 'Empty section';
+  const layer=byId('sliceCanvas'), ctx=layer.getContext('2d');
+  const w=Math.max(1,Math.round(layer.clientWidth*Math.min(devicePixelRatio,2)));
+  const h=Math.max(1,Math.round(layer.clientHeight*Math.min(devicePixelRatio,2)));
+  if(layer.width!==w || layer.height!==h) {layer.width=w;layer.height=h;}
+  ctx.clearRect(0,0,w,h);
+  const cy=cos(yaw),sy=sin(yaw),cp=cos(pitch),sp=sin(pitch);
+  const scale=Math.min(w,h)*1.45;
+  function rotate([x,y,z]) {
+    const depth=-sy*x+cy*z;
+    return [cy*x+sy*z,cp*y-sp*depth,sp*y+cp*depth];
+  }
+  function project(p) {
+    const q=rotate(p), inv=1/(3.5-q[2]);
+    return [w/2+scale*q[0]*inv,h/2-scale*q[1]*inv,inv];
+  }
+  const image=ctx.createImageData(w,h), pixels=image.data;
+  const depths=new Float32Array(w*h), curves=[];
+  for(const face of lastSlice.faces) {
+    const screen=face.map(project);
+    if(face.length<3) {curves.push(screen);continue;}
+    for(let i=1;i+1<face.length;i++) {
+      const a=screen[0], b=screen[i], c=screen[i+1];
+      const area=(b[1]-c[1])*(a[0]-c[0])+(c[0]-b[0])*(a[1]-c[1]);
+      if(Math.abs(area)<1e-7) continue;
+      const vertices=[face[0],face[i],face[i+1]];
+      const flat=cross3(difference(vertices[1],vertices[0]),difference(vertices[2],vertices[0]));
+      const normals=vertices.map(p=>{
+        let n=flat;
+        if(key==='sphere') n=p;
+        if(key==='ellipsoid') {
+          const world=frame([...p,t],true);
+          n=frame(world.map((v,k)=>v/[1,0.64,0.36,0.16][k])).slice(0,3);
+        }
+        const len=Math.hypot(...n)||1;
+        return rotate(n.map(v=>v/len));
+      });
+      const left=Math.max(0,Math.floor(Math.min(a[0],b[0],c[0])));
+      const right=Math.min(w-1,Math.ceil(Math.max(a[0],b[0],c[0])));
+      const top=Math.max(0,Math.floor(Math.min(a[1],b[1],c[1])));
+      const bottom=Math.min(h-1,Math.ceil(Math.max(a[1],b[1],c[1])));
+      for(let y=top;y<=bottom;y++) for(let x=left;x<=right;x++) {
+        const dx=x+0.5-c[0],dy=y+0.5-c[1];
+        const u=((b[1]-c[1])*dx+(c[0]-b[0])*dy)/area;
+        const v=((c[1]-a[1])*dx+(a[0]-c[0])*dy)/area, r=1-u-v;
+        if(Math.min(u,v,r)<-1e-8) continue;
+        const wa=u*a[2],wb=v*b[2],wc=r*c[2],inv=wa+wb+wc, index=y*w+x;
+        if(inv<=depths[index]) continue;
+        depths[index]=inv;
+        let nx=wa*normals[0][0]+wb*normals[1][0]+wc*normals[2][0];
+        let ny=wa*normals[0][1]+wb*normals[1][1]+wc*normals[2][1];
+        let nz=wa*normals[0][2]+wb*normals[1][2]+wc*normals[2][2];
+        const vx=(w/2-x-0.5)/scale,vy=(y+0.5-h/2)/scale;
+        const sign=nx*vx+ny*vy+nz<0 ? -1 : 1;
+        const norm=sign/(Math.sqrt(nx*nx+ny*ny+nz*nz)||1);
+        nx*=norm; ny*=norm; nz*=norm;
+        // Camera-space point light at (-4,5,7), camera at (0,0,3.5).
+        const lx=-4+vx/inv,ly=5+vy/inv,lz=3.5+1/inv;
+        const il=1/Math.sqrt(lx*lx+ly*ly+lz*lz),iv=1/Math.sqrt(1+vx*vx+vy*vy);
+        const diffuse=Math.max(0,(nx*lx+ny*ly+nz*lz)*il);
+        const hx=lx*il+vx*iv,hy=ly*il+vy*iv,hz=lz*il+iv;
+        const spec=diffuse>0 ? 105*Math.pow(Math.max(0,(nx*hx+ny*hy+nz*hz)/Math.sqrt(hx*hx+hy*hy+hz*hz)),40) : 0;
+        const light=0.24+0.8*diffuse,k=index*4;
+        pixels[k]=76*light+spec; pixels[k+1]=181*light+spec; pixels[k+2]=164*light+spec; pixels[k+3]=255;
+      }
+    }
+  }
+  ctx.putImageData(image,0,0);
+  ctx.strokeStyle=ctx.fillStyle='#9edbd3';ctx.lineWidth=2;
+  const drawLines=key==='klein' || !lastSlice.faces.some(f=>f.length>2);
+  for(const pts of curves) {
+    if(!pts.length) continue;
+    if(pts.length===1) {
+      if(lastSlice.faces.length===1) {ctx.beginPath();ctx.arc(pts[0][0],pts[0][1],2,0,turn);ctx.fill();}
+    } else if(drawLines) {
+      ctx.beginPath();ctx.moveTo(pts[0][0],pts[0][1]);ctx.lineTo(pts[1][0],pts[1][1]);ctx.stroke();
+    }
+  }
+}
+
+function update() {
+  const width=Number(byId('thickness').value);
+  byId('fallback').setAttribute('stroke-width',width*0.12);
+  const [a,e,t]=['az','el','angle'].map(id=>{
+    const value=Number(byId(id).value);
+    byId(id+'Text').value=value+'°';
+    return value*rad;
+  });
+  const u=[cos(e)*cos(a),cos(e)*sin(a),sin(e)];
+  mark('ray','point',80*u[0],-80*u[1]);
+  mark('tiltRay','tiltPoint',80*cos(t),-80*sin(t));
+  byId('normal').value='('+[...u.map(v=>v*cos(t)),sin(t)].map(v=>Number(v.toFixed(2))).join(', ')+')';
+  if(byId('sampling').value==='time') drawSlice(u,t);
+  else render(u,t);
+}
+function drag(el,callback) {
+  let last;
+  el.onpointerdown=event=>{
+    if (!event.isPrimary || event.button!==0) return;
+    el.setPointerCapture(event.pointerId);
+    last=event;
+    callback(event,0,0);
+  };
+  el.onpointermove=event=>{
+    if (!last || !el.hasPointerCapture(event.pointerId)) return;
+    callback(event,event.clientX-last.clientX,event.clientY-last.clientY);
+    last=event;
+  };
+  el.onlostpointercapture=()=>{last=null;};
+}
+for (const id of ['direction','tilt']) {
+  const svg=byId(id);
+  drag(svg,event=>{
+    const {x,y}=new DOMPoint(event.clientX,event.clientY).matrixTransform(svg.getScreenCTM().inverse());
+    if (id==='direction') {
+      if (x || y) byId('az').value=Math.atan2(-y,x)/rad;
+      byId('el').value=Math.acos(Math.min(1,Math.hypot(x,y)/80))/rad;
+    } else if (x || y) byId('angle').value=Math.atan2(-y,Math.max(0,x))/rad;
+    update();
+  });
+}
+function orbit(dx,dy) {
+  yaw+=dx;
+  pitch=Math.max(-PI/2,Math.min(PI/2,pitch+dy));
+  update();
+}
+drag(canvas,(_,dx,dy)=>orbit(dx*0.009,dy*0.009));
+canvas.onkeydown=event=>{
+  const delta={ArrowLeft:[-0.08,0],ArrowRight:[0.08,0],ArrowUp:[0,-0.08],ArrowDown:[0,0.08]}[event.key];
+  if (delta) {event.preventDefault();orbit(...delta);}
+};
+document.querySelectorAll('input').forEach(input=>input.oninput=update);
+byId('thickness').oninput=()=>{
+  const key=byId('object').value;
+  widths[key][byId('sampling').value]=Number(byId('thickness').value);
+  update();
+};
+function drawSoftware(u,t) {
+  const {vertices,edges,families}=geometry;
+  const points=[];
+  const ct=cos(t), st=sin(t);
+  const cy=cos(yaw), sy=sin(yaw), cp=cos(pitch), sp=sin(pitch);
+  for (let i=0;i<vertices.length;i+=4) {
+    const offset=(st-1)*(vertices[i]*u[0]+vertices[i+1]*u[1]+vertices[i+2]*u[2])-ct*vertices[i+3];
+    const x=vertices[i]+offset*u[0], y=vertices[i+1]+offset*u[1], z=vertices[i+2]+offset*u[2];
+    const depth=-sy*x+cy*z;
+    const scale=145/(3.5-sp*y-cp*depth);
+    points.push(((cy*x+sy*z)*scale).toFixed(2)+','+((sp*depth-cp*y)*scale).toFixed(2));
+  }
+  families.forEach(({start,count},axis)=>{
+    const segments=[];
+    for(let i=start;i<start+count;i+=2) segments.push('M'+points[edges[i]]+'L'+points[edges[i+1]]);
+    byId('family'+axis).setAttribute('d',segments.join(''));
+  });
+}
+function useSoftware() {
+  render=drawSoftware;
+  byId('fallback').hidden=false;
+  update();
+}
+try {
+  gl=getGL();
+  if (!gl) throw Error('WebGL unavailable');
+  render=createRenderer();
+  update();
+  byId('fallback').hidden=true;
+} catch (error) {
+  console.warn('Using vector renderer',error);
+  useSoftware();
+}
+canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();useSoftware();});
+canvas.addEventListener('webglcontextrestored',()=>{
+  try {render=createRenderer();update();byId('fallback').hidden=true;}
+  catch {useSoftware();}
+});
+selectObject();
+new ResizeObserver(update).observe(canvas);
+</script></html>
