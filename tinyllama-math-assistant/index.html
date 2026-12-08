@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>TinyLLamaMathAssistant | Pierre Guilbert</title>
+    <meta name="author" content="Pierre Guilbert">
+    <meta name="description" content="A UNIGE microcertification project exploring prompting, retrieval-augmented generation and fine-tuning with TinyLlama. Download the report or run the mathematics assistant locally.">
+    <link rel="stylesheet" href="../cv.css">
+    <style>
+      main { max-width: 80ch; }
+      pre { padding: 16px; background: #e8ecec; border-radius: 4px; font-size: .9rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <nav aria-label="Page navigation"><a href="../projects.html#software-heading">← Projects and Software</a></nav>
+      <p class="eyebrow">Pierre Guilbert · Software</p>
+      <h1>TinyLLama<wbr>Math<wbr>Assistant</h1>
+      <p>In October 2026, I developed a local mathematics assistant for my microcertification project in <i>Managing and Evaluating Generative AI Systems</i>, a continuing education course at the University of Geneva (UNIGE).</p>
+      <p>How well can a small language model serve as a mathematics assistant? To explore that question, I tried three ways to adapt TinyLlama: prompting, retrieval-augmented generation (RAG), and fine-tuning.</p>
+      <p>I chose TinyLlama instead of a large hosted model to see what I could achieve with limited computing resources.</p>
+      <h2>Report and source code</h2>
+      <ul>
+        <li><a href="report.pdf" download="TinyLLamaMathAssistant-report.pdf">Download the project report (PDF)</a></li>
+        <li><a href="https://github.com/PierreGuilbertF/TinyLLamaMathAssistant/tree/main/report/code">Browse the source code on GitHub</a></li>
+      </ul>
+      <h2>Run the assistant locally</h2>
+      <p>Run these commands in a terminal to download and start the assistant:</p>
+      <pre><code>git clone https://github.com/PierreGuilbertF/TinyLLamaMathAssistant.git
+cd TinyLLamaMathAssistant
+make run</code></pre>
+      <p>The first run may take longer because it downloads the RAG database. Subsequent runs reuse the local copy.</p>
+    </main>
+  </body>
+</html>
