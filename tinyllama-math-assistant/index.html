@@ -26,12 +26,15 @@
         <li><a href="https://github.com/PierreGuilbertF/TinyLLamaMathAssistant/tree/main/report/code">Browse the source code on GitHub</a></li>
       </ul>
       <h2>Run the assistant locally</h2>
-      <p>Run these commands in a terminal to download and start the assistant:</p>
+      <p>Run these commands in a terminal to download the assistant and start it on its default port, <code>7860</code>:</p>
       <pre><code>git clone https://github.com/PierreGuilbertF/TinyLLamaMathAssistant.git
 cd TinyLLamaMathAssistant
-make run</code></pre>
+make run PORT=7860</code></pre>
       <p>The first run may take longer because it downloads the RAG database. Subsequent runs reuse the local copy.</p>
       <p>Once the assistant is running, open <a href="http://127.0.0.1:7860">http://127.0.0.1:7860</a> in your browser if it doesn’t open automatically.</p>
+      <p>If the terminal reports that the port is already in use, try another port, such as <code>7861</code> or <code>17860</code>. For example:</p>
+      <pre><code>make run PORT=7861</code></pre>
+      <p>With port <code>7861</code>, open <a href="http://127.0.0.1:7861">http://127.0.0.1:7861</a>. If you choose a different port, use that number in the URL as well.</p>
     </main>
   </body>
 </html>
